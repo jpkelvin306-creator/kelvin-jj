@@ -5,8 +5,26 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+function resolveBasePath(): string {
+  if (process.env.VITE_BASE_PATH) {
+    return process.env.VITE_BASE_PATH.endsWith('/')
+      ? process.env.VITE_BASE_PATH
+      : `${process.env.VITE_BASE_PATH}/`;
+  }
+  const [owner, repo] = (process.env.GITHUB_REPOSITORY || '').split('/');
+  const isUserPagesRepo =
+    Boolean(owner && repo) && repo.toLowerCase() === `${owner.toLowerCase()}.github.io`;
+  if (process.env.GITHUB_ACTIONS && repo && !isUserPagesRepo) {
+    return `/${repo}/`;
+  }
+  return '/';
+}
+
 export default defineConfig(() => {
+  const base = resolveBasePath();
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -18,34 +36,35 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'data/biblia-pt.json',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: 'Renovar — Liberdade, Hábitos e Fé',
           short_name: 'Renovar',
           description:
-            'Aplicativo 100% offline para vencer vícios, construir hábitos saudáveis e crescer através da leitura bíblica.',
+            'Aplicativo 100% offline para vencer vícios, construir hábitos saudáveis e ler a Bíblia sem internet.',
           lang: 'pt',
           theme_color: '#0F2544',
           background_color: '#0F2544',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${base}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${base}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${base}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -53,8 +72,9 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallback: '/index.html',
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
+          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+          navigateFallback: `${base}index.html`,
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

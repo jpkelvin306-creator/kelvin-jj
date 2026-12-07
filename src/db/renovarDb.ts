@@ -11,8 +11,27 @@ import type {
 } from '../types/app';
 
 interface MetaRecord {
-  key: 'profile' | 'bibleSettings';
-  value: UserProfile | BibleSettings;
+  key: 'profile' | 'bibleSettings' | 'bibleLastRead';
+  value: UserProfile | BibleSettings | { bookIndex: number; chapter: number };
+}
+
+export interface OfflineBibleBookRecord {
+  index: number; // 0..65
+  abbrev: string;
+  name: string;
+  testament: 'AT' | 'NT';
+  chapterCount: number;
+  chapters: string[][];
+}
+
+export interface BibleBookmarkRecord {
+  id: string; // `${bookIndex}-${chapter}-${verse}`
+  bookIndex: number;
+  bookName: string;
+  chapter: number;
+  verse: number;
+  text: string;
+  createdAt: string;
 }
 
 class RenovarDatabase extends Dexie {
@@ -22,9 +41,12 @@ class RenovarDatabase extends Dexie {
   prayers!: Table<PrayerRequest, string>;
   habits!: Table<Habit, string>;
   dailyMoods!: Table<DailyMood, string>;
+  bibleBooks!: Table<OfflineBibleBookRecord, number>;
+  bibleBookmarks!: Table<BibleBookmarkRecord, string>;
 
   constructor() {
     super('RenovarLocalDB');
+
     this.version(1).stores({
       meta: 'key',
       addictions: 'id, createdAt',
@@ -32,6 +54,18 @@ class RenovarDatabase extends Dexie {
       prayers: 'id, answered, createdAt',
       habits: 'id, createdAt',
       dailyMoods: 'date',
+    });
+
+    // Version 2: Adds full offline Bible books + saved favorite verses in IndexedDB
+    this.version(2).stores({
+      meta: 'key',
+      addictions: 'id, createdAt',
+      bibleEntries: 'id, date, createdAt',
+      prayers: 'id, answered, createdAt',
+      habits: 'id, createdAt',
+      dailyMoods: 'date',
+      bibleBooks: 'index, abbrev, name, testament',
+      bibleBookmarks: 'id, bookIndex, createdAt',
     });
   }
 }
@@ -68,7 +102,6 @@ export async function readAllFromDb(): Promise<Partial<AppState> | null> {
     dailyMoods[m.date] = m;
   }
 
-  // Keep consistent newest-first order for bible entries and prayers
   bibleEntries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   prayers.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   addictions.sort((a, b) => a.createdAt.localeCompare(b.createdAt));

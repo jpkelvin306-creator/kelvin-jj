@@ -25,6 +25,7 @@ import { ProfileView } from './components/ProfileView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SosModal } from './components/SosModal';
 import { ADDICTION_MILESTONES, BIBLE_MILESTONES } from './data/ptContent';
+import { ensureOfflineBibleLoaded } from './services/bibleOfflineManager';
 import { AppState, BibleEntry, Habit, PrayerRequest, TabId } from './types/app';
 import { launchConfetti } from './utils/confetti';
 import { sendGentleNotification } from './utils/notifications';
@@ -70,6 +71,8 @@ export default function App() {
       setUnlocked(!loadedState.profile.pinEnabled);
       setPersistenceInfo(persistStatus);
       setIsHydrating(false);
+      // Pre-load full 66-book Portuguese Bible into IndexedDB in background
+      void ensureOfflineBibleLoaded().catch(() => {});
     })();
     return () => {
       active = false;

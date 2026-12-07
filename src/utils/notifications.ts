@@ -20,11 +20,14 @@ export async function sendGentleNotification(title: string, body: string): Promi
     return false;
   }
 
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+
   const options: NotificationOptions = {
     body,
     tag: `renovar-${title}`,
-    icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    icon: `${normalizedBase}pwa-192x192.png`,
+    badge: `${normalizedBase}pwa-192x192.png`,
   };
 
   try {
